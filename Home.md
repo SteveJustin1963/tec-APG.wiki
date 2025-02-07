@@ -2535,6 +2535,10 @@ I                     // Initialize
 
  https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
 
+ ![image](https://github.com/user-attachments/assets/3ae47480-4feb-4ebb-9d06-07fd2e5c4bca)
+
+![image](https://github.com/user-attachments/assets/34eb1248-80d8-4f38-b885-475bd34b6dfb)
+
  ![image](https://github.com/user-attachments/assets/b3d9601c-e390-4118-8e11-05ec45680a2b)
 
 ## results
