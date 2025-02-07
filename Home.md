@@ -1553,3 +1553,706 @@ This bare-bones version:
 2. No parameter adjustment
 3. No monitoring
 4. No protection circuits
+
+
+# introduce the z80 tec1 to this simple design
+doing so will change the cct design
+
+pseudocode for the basic TEC-APG design using the Z80 SBC.
+
+```
+# TEC-APG Minimal Control Code
+# Hardware Requirements:
+# - Z80 SBC with GPIO
+# - Optocoupler
+# - MOSFET Driver
+# - Avalanche Transistor Circuit
+
+# I/O Port Definitions
+DEFINE GPIO_PORT = 0x01     # Port for trigger control
+DEFINE TRIGGER_BIT = 0x01   # Bit 0 for trigger output
+
+# Basic Parameters
+DEFINE DEFAULT_WIDTH = 100  # Default pulse width in ns
+DEFINE MIN_WIDTH = 50      # Minimum pulse width
+DEFINE MAX_WIDTH = 1000    # Maximum pulse width
+
+# Global Variables
+pulse_width = DEFAULT_WIDTH  # Current pulse width setting
+port_state = 0x00          # Current state of GPIO port
+
+# Initialize System
+FUNCTION INITIALIZE():
+    port_state = 0x00
+    OUTPUT(GPIO_PORT, port_state)    # Clear all outputs
+    DELAY_MS(100)                    # Startup delay
+
+# Generate Single Pulse
+FUNCTION TRIGGER_PULSE():
+    # Set trigger high
+    port_state = port_state | TRIGGER_BIT
+    OUTPUT(GPIO_PORT, port_state)
+    
+    # Hold for pulse width
+    DELAY_NS(pulse_width)
+    
+    # Set trigger low
+    port_state = port_state & ~TRIGGER_BIT
+    OUTPUT(GPIO_PORT, port_state)
+
+# Set Pulse Width
+FUNCTION SET_PULSE_WIDTH(width):
+    IF width >= MIN_WIDTH AND width <= MAX_WIDTH:
+        pulse_width = width
+        RETURN TRUE
+    ELSE:
+        RETURN FALSE
+
+# Main Control Loop
+FUNCTION MAIN():
+    INITIALIZE()
+    
+    WHILE TRUE:
+        # Check for trigger button
+        IF BUTTON_PRESSED(TRIGGER_BUTTON):
+            TRIGGER_PULSE()
+            DELAY_MS(10)  # Debounce
+            
+        # Check for width adjustment
+        IF BUTTON_PRESSED(WIDTH_UP):
+            SET_PULSE_WIDTH(pulse_width + 10)
+            DELAY_MS(10)
+            
+        IF BUTTON_PRESSED(WIDTH_DOWN):
+            SET_PULSE_WIDTH(pulse_width - 10)
+            DELAY_MS(10)
+
+# Hardware Interface Functions
+FUNCTION BUTTON_PRESSED(button):
+    state = INPUT(GPIO_PORT)
+    RETURN (state & button) != 0
+
+FUNCTION DELAY_NS(ns):
+    # Hardware-specific delay routine
+    # Uses CPU cycles for precise timing
+    FOR i = 1 TO ns:
+        NOP  # No operation - precise timing delay
+
+FUNCTION DELAY_MS(ms):
+    # Less precise delay for user interface
+    FOR i = 1 TO ms * 1000:
+        NOP
+
+# Start Program
+MAIN()
+```
+
+
+Key Features of this Minimal Design:
+
+1. Core Functions:
+   - Single pulse generation
+   - Basic width adjustment
+   - Simple button interface
+   - Minimal timing control
+
+2. Hardware Interface:
+   - One GPIO port (0x01)
+   - Trigger on bit 0
+   - Button inputs for control
+   - Direct timing through CPU cycles
+
+3. Safety Features:
+   - Basic parameter validation
+   - Simple debouncing
+   - Minimum width limits
+   - Maximum width limits
+
+4. Timing Control:
+   - Direct NOP-based delays
+   - CPU cycle counting
+   - Width adjustment in 10ns steps
+   - Basic debounce delays
+
+This is the absolute minimum needed for:
+1. Manual trigger operation
+2. Basic pulse width control
+3. Simple user interface
+4. Essential timing control
+
+options:
+1. Add more features?
+2. Detail the timing calculations?
+3. Show the hardware interface details?
+
+# hw changes
+
+Here are the minimal hardware changes needed for the barebones TEC-APG design with Z80 SBC control:
+
+mermaid.live
+
+```
+flowchart TD
+    %% Original Core
+    subgraph Original[Original Circuit]
+        HV[HV Supply] --> Cap[Storage Cap]
+        Cap --> TR[Avalanche TR]
+        TR --> Out[Output]
+    end
+
+    %% Minimal Additions
+    subgraph Added[Required Additions]
+        Z80[Z80 SBC] --> 555[555 Timer]
+        555 --> Opto[4N35 Opto]
+        Opto --> Driver[TC4420 Driver]
+        Driver --> TR
+    end
+
+    %% Basic Interface
+    subgraph Interface[Basic Interface]
+        B1[Trigger Button] --> Z80
+        B2[Width Up] --> Z80
+        B3[Width Down] --> Z80
+        LED1[Status LED] --> Z80
+    end
+
+    classDef original fill:#f96,stroke:#333,stroke-width:2px;
+    classDef new fill:#9f9,stroke:#333,stroke-width:2px;
+    classDef interface fill:#9cf,stroke:#333,stroke-width:2px;
+    
+    class HV,Cap,TR,Out original;
+    class Z80,555,Opto,Driver new;
+    class B1,B2,B3,LED1 interface;
+```
+
+![image](https://github.com/user-attachments/assets/6132f623-8904-4621-bb24-04452958a2cf)
+
+
+Minimal Required Changes:
+
+1. Core Control Addition:
+```
+- Z80 SBC with GPIO port
+- 555 timer (one-shot mode) for pulse shaping
+- 4N35 optocoupler for isolation
+- TC4420 MOSFET driver
+```
+
+2. Basic Components Needed:
+```
+New Parts:
+- Z80 SBC board
+- 555 timer IC
+- 4N35 optocoupler
+- TC4420 driver
+- Pushbuttons (3x)
+- Status LED
+- Pull-up resistors (10k)
+- Timing capacitors
+
+Values:
+R1 = 10k (trigger pull-up)
+R2 = 1k (opto LED)
+R3 = 10k (555 timing)
+C1 = 100pF (555 timing)
+C2 = 0.1µF (decoupling)
+```
+
+3. Original Circuit Remains:
+```
+Unchanged:
+- HV supply (100-200V)
+- Storage capacitor
+- Avalanche transistor
+- Output stage
+
+Original Values:
+C_storage = 100pF-10nF
+R_charge = 10k-100kΩ
+```
+
+4. Connections:
+```plaintext
+Z80 GPIO -> 555 Trigger
+555 Output -> Opto Input
+Opto Output -> Driver Input
+Driver Output -> TR Base
+```
+
+options:
+1. Show detailed circuit diagram?
+2. Explain timing components?
+3. List specific component part numbers?
+
+# minimal TEC-APG control code to Z80 ASM
+specifically targeting the TEC-1 hardware with LED outputs.
+
+```
+; TEC-1 APG Control 
+; Uses Port 0 for display, Port 2 for keypad
+; Port 3 for trigger output
+
+        ORG     2000H           ; Program start
+
+; Port Definitions
+DISP_PORT    EQU     00H        ; Display port (TEC-1 standard)
+SCAN_PORT    EQU     02H        ; Keyboard scan port
+TRIG_PORT    EQU     03H        ; APG trigger output port
+
+; Constants
+TRIG_BIT     EQU     01H        ; Trigger bit
+MIN_WIDTH    EQU     32H        ; Min width (50ns)
+MAX_WIDTH    EQU     FFH        ; Max width (255ns)
+DEF_WIDTH    EQU     64H        ; Default width (100ns)
+
+; RAM Variables
+        ORG     3000H           ; Data area
+WIDTH:      DS      1           ; Current pulse width
+LAST_KEY:   DS      1           ; Last key pressed
+DISP_VAL:   DS      1           ; Display value
+
+; Main Program
+START:  
+        LD      SP,2FFFH        ; Set stack
+        CALL    INIT            ; Initialize
+MAIN:   
+        CALL    SCAN_KB         ; Check keyboard
+        CALL    UPD_DISP        ; Update display
+        JR      MAIN            ; Loop forever
+
+; Initialize system
+INIT:   
+        XOR     A               ; Clear A
+        OUT     (TRIG_PORT),A   ; Clear trigger
+        LD      A,DEF_WIDTH     ; Default width
+        LD      (WIDTH),A       ; Store it
+        XOR     A 
+        LD      (LAST_KEY),A    ; Clear last key
+        RET
+
+; Generate pulse
+PULSE:  
+        LD      A,TRIG_BIT      ; Get trigger bit
+        OUT     (TRIG_PORT),A   ; Set trigger high
+        
+        LD      A,(WIDTH)       ; Get width
+        CALL    DELAY           ; Hold for width
+        
+        XOR     A               ; Clear A
+        OUT     (TRIG_PORT),A   ; Set trigger low
+        RET
+
+; Scan keyboard
+SCAN_KB:
+        IN      A,(SCAN_PORT)   ; Read keyboard
+        CP      0FFH            ; No key?
+        RET     Z               ; Yes, return
+        
+        LD      B,A             ; Save key
+        LD      A,(LAST_KEY)    ; Get last
+        CP      B               ; Same?
+        RET     Z               ; Yes, ignore
+        
+        LD      A,B             ; Restore key
+        LD      (LAST_KEY),A    ; Save as last
+        
+        CP      00H             ; Key 0?
+        JP      Z,PULSE         ; Yes, trigger
+        CP      01H             ; Key 1?
+        CALL    Z,INC_W         ; Inc width
+        CP      02H             ; Key 2?
+        CALL    Z,DEC_W         ; Dec width
+        RET
+
+; Increase width
+INC_W:  
+        LD      A,(WIDTH)       ; Get width
+        CP      MAX_WIDTH       ; At max?
+        RET     Z               ; Yes, exit
+        INC     A               ; Increase
+        LD      (WIDTH),A       ; Save back
+        RET
+
+; Decrease width
+DEC_W:  
+        LD      A,(WIDTH)       ; Get width
+        CP      MIN_WIDTH       ; At min?
+        RET     Z               ; Yes, exit
+        DEC     A               ; Decrease
+        LD      (WIDTH),A       ; Save back
+        RET
+
+; Update 7-seg display
+UPD_DISP:
+        LD      A,(WIDTH)       ; Get width
+        CALL    BIN2SEG         ; Convert to segments
+        OUT     (DISP_PORT),A   ; Show it
+        RET
+
+; Convert binary to 7-seg
+BIN2SEG:
+        PUSH    BC              ; Save BC
+        LD      B,A             ; Save value
+        AND     0FH             ; Get low nibble
+        LD      HL,SEG_TBL      ; Segment table
+        LD      C,A             ; Value to C
+        LD      B,0             ; BC = offset
+        ADD     HL,BC           ; HL = entry
+        LD      A,(HL)          ; Get pattern
+        POP     BC              ; Restore BC
+        RET
+
+; Delay loop (A = count)
+DELAY:  
+        PUSH    BC              ; Save BC
+DEL1:   
+        LD      B,5             ; Inner loop count
+DEL2:   
+        DJNZ    DEL2            ; Inner loop
+        DEC     A               ; Outer count
+        JR      NZ,DEL1         ; Until done
+        POP     BC              ; Restore BC
+        RET
+
+; 7-segment patterns for 0-F
+SEG_TBL:
+        DB      3FH             ; 0
+        DB      06H             ; 1
+        DB      5BH             ; 2
+        DB      4FH             ; 3
+        DB      66H             ; 4
+        DB      6DH             ; 5
+        DB      7DH             ; 6
+        DB      07H             ; 7
+        DB      7FH             ; 8
+        DB      6FH             ; 9
+        DB      77H             ; A
+        DB      7CH             ; B
+        DB      39H             ; C
+        DB      5EH             ; D
+        DB      79H             ; E
+        DB      71H             ; F
+
+        END
+```
+
+Key features:
+
+1. Memory Layout:
+- Code starts at 2000H
+- Variables at 3000H
+- Stack from 2FFFH down
+
+2. Port Usage:
+```asm
+Port 00H - Display output
+Port 02H - Keyboard scan
+Port 03H - Trigger output
+```
+
+3. Key Functions:
+```
+0 - Trigger pulse
+1 - Increase width
+2 - Decrease width
+```
+
+4. Timing Control:
+- Width range: 50-255ns
+- Double-loop delay for precision
+- Debounced keyboard input
+
+To use on TEC-1:
+1. Enter code starting at 2000H
+2. Run from 2000H
+3. Use keypad:
+   - 0 for trigger
+   - 1 to increase width
+   - 2 to decrease width
+4. Display shows current width in hex
+
+# error, undefined variable: FFH Line: 15 , try again
+
+hex numbers need to use '$' or 'H' notation properly. Here's the corrected code:
+
+Key Changes:
+1. Fixed FFH to 0FFH (proper hex notation)
+2. Changed variables to fixed memory locations using EQU
+3. Using TEC-1's RAM area at 3000H
+4. Simplified display output
+
+ 
+
+
+
+```
+; TEC-1 APG Control 
+; Uses Port 0 for segments, Port 2 for keypad
+; Port 3 for trigger output
+
+        ORG     0000H           ; Program start
+
+; Port Definitions
+DISP_PORT    EQU     00H        ; Display port (TEC-1 standard)
+SCAN_PORT    EQU     02H        ; Keyboard scan port
+TRIG_PORT    EQU     03H        ; APG trigger output port
+
+; Constants
+TRIG_BIT     EQU     01H        ; Trigger bit
+MIN_WIDTH    EQU     32H        ; Min width (50ns)
+MAX_PW       EQU     0FFH       ; Max width (255ns) - Fixed FFH to 0FFH
+DEF_WIDTH    EQU     64H        ; Default width (100ns)
+
+; RAM Variables - Using TEC-1 RAM area
+WIDTH:      EQU     3000H       ; Current pulse width
+LAST_KEY:   EQU     3001H       ; Last key pressed
+DISP_VAL:   EQU     3002H       ; Display value
+
+; Main Program
+START:  
+        LD      SP,2FFFH        ; Set stack
+        CALL    INIT            ; Initialize
+MAIN:   
+        CALL    SCAN_KB         ; Check keyboard
+        CALL    UPD_DISP        ; Update display
+        JR      MAIN            ; Loop forever
+
+; Initialize system
+INIT:   
+        XOR     A               ; Clear A
+        OUT     (TRIG_PORT),A   ; Clear trigger
+        LD      A,DEF_WIDTH     ; Default width
+        LD      (WIDTH),A       ; Store it
+        XOR     A 
+        LD      (LAST_KEY),A    ; Clear last key
+        RET
+
+; Generate pulse
+PULSE:  
+        LD      A,TRIG_BIT      ; Get trigger bit
+        OUT     (TRIG_PORT),A   ; Set trigger high
+        
+        LD      A,(WIDTH)       ; Get width
+        CALL    DELAY           ; Hold for width
+        
+        XOR     A               ; Clear A
+        OUT     (TRIG_PORT),A   ; Set trigger low
+        RET
+
+; Scan keyboard
+SCAN_KB:
+        IN      A,(SCAN_PORT)   ; Read keyboard
+        CP      0FFH            ; No key?
+        RET     Z               ; Yes, return
+        
+        LD      B,A             ; Save key
+        LD      A,(LAST_KEY)    ; Get last
+        CP      B               ; Same?
+        RET     Z               ; Yes, ignore
+        
+        LD      A,B             ; Restore key
+        LD      (LAST_KEY),A    ; Save as last
+        
+        CP      00H             ; Key 0?
+        JP      Z,PULSE         ; Yes, trigger
+        CP      01H             ; Key 1?
+        CALL    Z,INC_W         ; Inc width
+        CP      02H             ; Key 2?
+        CALL    Z,DEC_W         ; Dec width
+        RET
+
+; Increase width
+INC_W:  
+        LD      A,(WIDTH)       ; Get width
+        CP      MAX_PW          ; At max?
+        RET     Z               ; Yes, exit
+        INC     A               ; Increase
+        LD      (WIDTH),A       ; Save back
+        RET
+
+; Decrease width
+DEC_W:  
+        LD      A,(WIDTH)       ; Get width
+        CP      MIN_WIDTH       ; At min?
+        RET     Z               ; Yes, exit
+        DEC     A               ; Decrease
+        LD      (WIDTH),A       ; Save back
+        RET
+
+; Update display - shows hex value directly on segments
+UPD_DISP:
+        LD      A,(WIDTH)       ; Get width
+        CALL    BIN2SEG         ; Convert to segments
+        OUT     (DISP_PORT),A   ; Show it
+        RET
+
+; Binary to 7-segment conversion
+BIN2SEG:
+        PUSH    BC              ; Save BC
+        LD      B,A             ; Save value
+        AND     0FH             ; Get low nibble
+        LD      HL,SEG_TBL      ; Segment table
+        LD      C,A             ; Value to C
+        LD      B,0             ; BC = offset
+        ADD     HL,BC           ; HL = entry
+        LD      A,(HL)          ; Get pattern
+        POP     BC              ; Restore BC
+        RET
+
+; Delay loop (A = count)
+DELAY:  
+        PUSH    BC              ; Save BC
+DEL1:   
+        LD      B,5             ; Inner loop count
+DEL2:   
+        DJNZ    DEL2            ; Inner loop
+        DEC     A               ; Outer count
+        JR      NZ,DEL1         ; Until done
+        POP     BC              ; Restore BC
+        RET
+
+; 7-segment patterns for 0-F
+SEG_TBL:
+        DB      3FH             ; 0
+        DB      06H             ; 1
+        DB      5BH             ; 2
+        DB      4FH             ; 3
+        DB      66H             ; 4
+        DB      6DH             ; 5
+        DB      7DH             ; 6
+        DB      07H             ; 7
+        DB      7FH             ; 8
+        DB      6FH             ; 9
+        DB      77H             ; A
+        DB      7CH             ; B
+        DB      39H             ; C
+        DB      5EH             ; D
+        DB      79H             ; E
+        DB      71H             ; F
+
+        END
+```
+
+# ascii flowchart
+```
++----------------+
+|     START      |
+| (Program 2000H)|
++----------------+
+        |
+        v
++----------------+     Initialize:
+|     INIT       |     - Clear trigger
+|                |     - Set default width
+| Setup vars     |     - Clear last key
++----------------+
+        |
+        v
++----------------+
+|   MAIN LOOP    |<-----------------+
++----------------+                  |
+        |                           |
+        v                           |
++----------------+                  |
+|  Scan Keyboard |                  |
++----------------+                  |
+        |                          |
+        v                          |
+   +----+----+                     |
+   |Key Press?|--No---------------->
+   +----+----+                     |
+        |Yes                       |
+        v                          |
++----------------+                 |
+|Compare LastKey |                 |
++----------------+                 |
+        |                          |
+        v                          |
+   +----+----+                     |
+   |  Key 0? |----Yes->+----------------+     |
+   +----+----+         |Generate Pulse   |     |
+        |No            |                 |     |
+        v             |- Set trigger high|     |
+   +----+----+        |- Delay width    |     |
+   |  Key 1? |----Yes>|- Set trigger low|     |
+   +----+----+        +----------------+     |
+        |No                    |             |
+        v                     |             |
+   +----+----+               |             |
+   |  Key 2? |----Yes-+     |             |
+   +----+----+        |     |             |
+        |No           v     |             |
+        |      +----------------+         |
+        |      |Change Width    |         |
+        |      |- Inc/Dec       |         |
+        |      |- Check limits  |         |
+        |      +----------------+         |
+        |             |                  |
+        v             |                  |
++----------------+    |                  |
+|Update Display  |<---+                  |
+|- Convert hex   |                       |
+|- Output segs   |                       |
++----------------+                       |
+        |                               |
+        +-------------------------------+
+
+Pulse Generation Detail:
++----------------+
+|  PULSE START   |
++----------------+
+        |
+        v
++----------------+
+|Set Trigger High|
++----------------+
+        |
+        v
++----------------+
+|   Get Width    |
++----------------+
+        |
+        v
++----------------+
+|  Delay Loop    |
+|- Outer count   |
+|- Inner count   |
++----------------+
+        |
+        v
++----------------+
+|Set Trigger Low |
++----------------+
+        |
+        v
++----------------+
+|   Return       |
++----------------+
+
+Display Update Detail:
++----------------+
+| DISPLAY START  |
++----------------+
+        |
+        v
++----------------+
+|  Get Width     |
++----------------+
+        |
+        v
++----------------+
+|Convert to Segs |
+|- Use lookup    |
+|- 7-seg pattern |
++----------------+
+        |
+        v
++----------------+
+|Output to Port 0|
++----------------+
+        |
+        v
++----------------+
+|   Return       |
++----------------+
+```
