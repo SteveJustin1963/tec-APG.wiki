@@ -639,6 +639,44 @@ end
 % >> apg = TECAPG();
 ```
 
+```
+>> TECAPG
+Warning: MATLAB has disabled some advanced graphics rendering features by switching to software OpenGL. For more information, click here. 
+
+ans = 
+
+  TECAPG with properties:
+
+            MAX_TEMP_C: 70
+           MAX_VOLTAGE: 200
+    MIN_PULSE_WIDTH_NS: 50
+    MAX_PULSE_WIDTH_NS: 1000
+           MIN_FREQ_HZ: 10
+           MAX_FREQ_HZ: 10000
+        MAX_DUTY_CYCLE: 0.1000
+           systemState: 'IDLE'
+            faultState: 0
+             lastFault: ''
+            pulseCount: 0
+               simMode: 1
+            pulseWidth: 100
+             frequency: 1000
+               simTemp: 25
+            simVoltage: 150
+               mainFig: [1×1 Figure]
+              tempText: [1×1 UIControl]
+              voltText: [1×1 UIControl]
+             stateText: [1×1 UIControl]
+              waveAxes: [1×1 Axes]
+             pulseText: [1×1 UIControl]
+           updateTimer: [1×1 timer]
+
+>> 
+```
+
+![image](https://github.com/user-attachments/assets/0db6fa3f-e62f-4343-aad6-eeb35ec6c2d4)
+
+
 
 # ref
 - https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
