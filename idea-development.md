@@ -313,8 +313,329 @@ MAIN_LOOP()
 
 ```
 
-#
+# comprehensive MATLAB file 
+that includes both the simulator class and test functionality.
 
+To use this simulator:
+
+1. Save the entire code as `TECAPG.m`
+2. In MATLAB command window, run:
+```matlab
+apg = TECAPG();
+```
+
+Features:
+1. All-in-one file with complete functionality
+2. Interactive GUI with:
+   - Pulse parameter controls
+   - Real-time waveform display
+   - Status monitoring
+   - Fault handling
+
+3. Simulated behavior:
+   - Temperature changes
+   - Voltage drops/recovery
+   - Waveform with noise and ringing
+   - Safety limit enforcement
+
+
+```
+% Save this as TECAPG.m
+classdef TECAPG < handle
+    properties (Constant)
+        % System Constants
+        MAX_TEMP_C = 70
+        MAX_VOLTAGE = 200
+        MIN_PULSE_WIDTH_NS = 50
+        MAX_PULSE_WIDTH_NS = 1000
+        MIN_FREQ_HZ = 10
+        MAX_FREQ_HZ = 10000
+        MAX_DUTY_CYCLE = 0.1
+    end
+    
+    properties
+        % System State
+        systemState = 'IDLE'
+        faultState = false
+        lastFault = ''
+        pulseCount = 0
+        simMode = true
+        
+        % Parameters
+        pulseWidth = 100  % ns
+        frequency = 1000  % Hz
+        
+        % Simulated Values
+        simTemp = 25
+        simVoltage = 150
+        
+        % GUI Elements
+        mainFig
+        tempText
+        voltText
+        stateText
+        waveAxes
+        pulseText
+        updateTimer
+    end
+    
+    methods
+        function obj = TECAPG()
+            % Create and setup GUI
+            createGUI(obj);
+            startTimer(obj);
+        end
+        
+        function createGUI(obj)
+            % Main window
+            obj.mainFig = figure('Name', 'TEC-APG Controller', ...
+                'Position', [100 100 900 600], ...
+                'NumberTitle', 'off', ...
+                'MenuBar', 'none', ...
+                'Color', [0.9 0.9 0.9]);
+            
+            % Create panels
+            controlPanel = uipanel('Parent', obj.mainFig, ...
+                'Title', 'Controls', ...
+                'Position', [0.02 0.7 0.96 0.28]);
+            
+            wavePanel = uipanel('Parent', obj.mainFig, ...
+                'Title', 'Waveform Display', ...
+                'Position', [0.02 0.02 0.96 0.66]);
+            
+            % Control elements
+            % Pulse width control
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', 'Pulse Width (ns):', ...
+                'Position', [10 120 100 20]);
+            
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'edit', ...
+                'String', num2str(obj.pulseWidth), ...
+                'Position', [120 120 60 20], ...
+                'Callback', @(s,~)obj.setPulseWidth(str2double(get(s,'String'))));
+            
+            % Frequency control
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', 'Frequency (Hz):', ...
+                'Position', [10 90 100 20]);
+            
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'edit', ...
+                'String', num2str(obj.frequency), ...
+                'Position', [120 90 60 20], ...
+                'Callback', @(s,~)obj.setFrequency(str2double(get(s,'String'))));
+            
+            % Trigger button
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'pushbutton', ...
+                'String', 'TRIGGER', ...
+                'Position', [10 20 80 50], ...
+                'BackgroundColor', [0.8 0.2 0.2], ...
+                'ForegroundColor', 'white', ...
+                'Callback', @(~,~)obj.triggerPulse());
+            
+            % Clear fault button
+            uicontrol('Parent', controlPanel, ...
+                'Style', 'pushbutton', ...
+                'String', 'Clear Fault', ...
+                'Position', [100 20 80 50], ...
+                'Callback', @(~,~)obj.clearFault());
+            
+            % Status displays
+            obj.stateText = uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', 'State: IDLE', ...
+                'Position', [200 120 200 20], ...
+                'HorizontalAlignment', 'left');
+            
+            obj.tempText = uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', sprintf('Temp: %.1f°C', obj.simTemp), ...
+                'Position', [200 90 200 20], ...
+                'HorizontalAlignment', 'left');
+            
+            obj.voltText = uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', sprintf('Voltage: %.1fV', obj.simVoltage), ...
+                'Position', [200 60 200 20], ...
+                'HorizontalAlignment', 'left');
+            
+            obj.pulseText = uicontrol('Parent', controlPanel, ...
+                'Style', 'text', ...
+                'String', sprintf('Pulses: %d', obj.pulseCount), ...
+                'Position', [200 30 200 20], ...
+                'HorizontalAlignment', 'left');
+            
+            % Waveform display
+            obj.waveAxes = axes('Parent', wavePanel, ...
+                'Position', [0.1 0.1 0.85 0.85]);
+            xlabel(obj.waveAxes, 'Time (ns)');
+            ylabel(obj.waveAxes, 'Voltage (V)');
+            title(obj.waveAxes, 'Pulse Waveform');
+            grid(obj.waveAxes, 'on');
+            
+            % Generate initial waveform
+            obj.updateWaveform();
+        end
+        
+        function startTimer(obj)
+            % Create and start update timer
+            obj.updateTimer = timer('ExecutionMode', 'fixedRate', ...
+                'Period', 0.1, ... % Update every 100ms
+                'TimerFcn', @(~,~)obj.updateSimulation());
+            start(obj.updateTimer);
+        end
+        
+        function setPulseWidth(obj, width)
+            if width >= obj.MIN_PULSE_WIDTH_NS && width <= obj.MAX_PULSE_WIDTH_NS
+                obj.pulseWidth = width;
+                obj.updateWaveform();
+            else
+                errordlg(sprintf('Pulse width must be between %d and %d ns', ...
+                    obj.MIN_PULSE_WIDTH_NS, obj.MAX_PULSE_WIDTH_NS), ...
+                    'Invalid Parameter');
+            end
+        end
+        
+        function setFrequency(obj, freq)
+            if freq >= obj.MIN_FREQ_HZ && freq <= obj.MAX_FREQ_HZ
+                obj.frequency = freq;
+                obj.updateWaveform();
+            else
+                errordlg(sprintf('Frequency must be between %d and %d Hz', ...
+                    obj.MIN_FREQ_HZ, obj.MAX_FREQ_HZ), ...
+                    'Invalid Parameter');
+            end
+        end
+        
+        function triggerPulse(obj)
+            if ~obj.checkSafety()
+                return;
+            end
+            
+            % Generate pulse
+            obj.pulseCount = obj.pulseCount + 1;
+            obj.simTemp = obj.simTemp + 0.5;
+            obj.simVoltage = max(100, obj.simVoltage - 2);
+            
+            % Update displays
+            obj.updateWaveform();
+            obj.updateDisplays();
+        end
+        
+        function safe = checkSafety(obj)
+            safe = true;
+            
+            % Check temperature
+            if obj.simTemp > obj.MAX_TEMP_C
+                safe = false;
+                obj.setFault('OVER_TEMPERATURE');
+            end
+            
+            % Check voltage
+            if obj.simVoltage > obj.MAX_VOLTAGE
+                safe = false;
+                obj.setFault('OVER_VOLTAGE');
+            end
+            
+            % Check duty cycle
+            dutyCycle = (obj.pulseWidth * obj.frequency) / 1e9;
+            if dutyCycle > obj.MAX_DUTY_CYCLE
+                safe = false;
+                obj.setFault('EXCESSIVE_DUTY_CYCLE');
+            end
+        end
+        
+        function setFault(obj, fault)
+            obj.faultState = true;
+            obj.lastFault = fault;
+            obj.systemState = 'FAULT';
+            obj.updateDisplays();
+        end
+        
+        function clearFault(obj)
+            if obj.checkSafety()
+                obj.faultState = false;
+                obj.lastFault = '';
+                obj.systemState = 'IDLE';
+                obj.updateDisplays();
+            end
+        end
+        
+        function updateWaveform(obj)
+            % Generate time base
+            t = linspace(0, 1000, 1000);
+            
+            % Create base pulse
+            pulse = zeros(size(t));
+            pulseStart = 100;
+            pulseEnd = pulseStart + obj.pulseWidth;
+            pulse(t >= pulseStart & t < pulseEnd) = obj.simVoltage;
+            
+            % Add noise and ringing
+            noise = randn(size(t)) * 2;
+            ringing = exp(-(t-pulseEnd)/20) .* sin(2*pi*0.1*t) * 10;
+            ringing(t < pulseEnd) = 0;
+            
+            % Combine waveform components
+            waveform = pulse + noise + ringing;
+            
+            % Update plot
+            plot(obj.waveAxes, t, waveform, 'b-');
+            grid(obj.waveAxes, 'on');
+            xlim(obj.waveAxes, [0 1000]);
+            ylim(obj.waveAxes, [-20 obj.MAX_VOLTAGE*1.1]);
+        end
+        
+        function updateDisplays(obj)
+            % Update all status displays
+            if obj.faultState
+                stateStr = sprintf('State: FAULT (%s)', obj.lastFault);
+                set(obj.stateText, 'ForegroundColor', 'red');
+            else
+                stateStr = sprintf('State: %s', obj.systemState);
+                set(obj.stateText, 'ForegroundColor', 'black');
+            end
+            
+            set(obj.stateText, 'String', stateStr);
+            set(obj.tempText, 'String', sprintf('Temp: %.1f°C', obj.simTemp));
+            set(obj.voltText, 'String', sprintf('Voltage: %.1fV', obj.simVoltage));
+            set(obj.pulseText, 'String', sprintf('Pulses: %d', obj.pulseCount));
+        end
+        
+        function updateSimulation(obj)
+            % Simulate cooling
+            if obj.simTemp > 25
+                obj.simTemp = obj.simTemp - 0.1;
+            end
+            
+            % Simulate voltage recovery
+            if obj.simVoltage < 150
+                obj.simVoltage = obj.simVoltage + 0.5;
+            end
+            
+            obj.updateDisplays();
+        end
+        
+        function delete(obj)
+            % Cleanup on object deletion
+            if isvalid(obj.updateTimer)
+                stop(obj.updateTimer);
+                delete(obj.updateTimer);
+            end
+            if isvalid(obj.mainFig)
+                delete(obj.mainFig);
+            end
+        end
+    end
+end
+
+% To run the simulator, execute this in MATLAB command window:
+% >> apg = TECAPG();
+```
 
 
 # ref
