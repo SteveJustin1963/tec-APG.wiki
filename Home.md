@@ -1,3 +1,10 @@
+
+# ref
+- https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
+- https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
+- https://en.wikipedia.org/wiki/Avalanche_transistor
+- https://dodgyengineering.com/2016/08/10/junk-box-2n3904-avalanche-pulse-generator/
+- 
  
  
   
@@ -1328,9 +1335,221 @@ Key circuit sections:
 
 
 
-# ref
-- https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
-- https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
-- https://en.wikipedia.org/wiki/Avalanche_transistor
-- https://dodgyengineering.com/2016/08/10/junk-box-2n3904-avalanche-pulse-generator/
-- 
+# absolute bare minimum needed for a functional TEC-APG.
+
+
+Basic Hardware Requirements:
+
+Minimal Hardware Components:
+1. Power:
+   - 5V supply for Z80
+   - HV supply (100-200V)
+   - Storage capacitor
+
+2. Core Circuit:
+   - Z80 CPU
+   - Single GPIO port
+   - 4N35 optocoupler
+   - MOSFET driver (TC4420)
+   - Avalanche transistor (ZTX415)
+
+https://mermaid.live/
+
+```
+
+flowchart TD
+    %% Power and HV
+    Power[5V Power] --> Z80[Z80 CPU]
+    HV[HV Supply 100-200V] --> Storage[Storage Cap]
+    
+    %% Control Path
+    Z80 --> GPIO[GPIO Port]
+    GPIO --> Opto[Optocoupler]
+    Opto --> Driver[MOSFET Driver]
+    Driver --> TR[Avalanche Transistor]
+    
+    %% Output Path
+    Storage --> TR
+    TR --> Output[Output Pulse]
+
+    classDef power fill:#f96,stroke:#333,stroke-width:2px;
+    classDef control fill:#9f9,stroke:#333,stroke-width:2px;
+    class Power,HV power;
+    class Z80,GPIO,Driver control;
+```
+
+![image](https://github.com/user-attachments/assets/e5b31e6f-d7b5-4384-a8cb-ca3d81ea7c09)
+
+
+Here's the bare minimum code needed:
+
+```
+classdef TECAPG < handle
+    % TECAPG Basic control class for TEC Avalanche Pulse Generator
+    
+    properties (Constant)
+        % Hardware port definitions (for simulation)
+        IO_PORT = 1;        % Control port number
+        TRIGGER_BIT = 1;    % Trigger bit position
+    end
+    
+    properties
+        % System variables
+        pulseWidth = 100;   % Pulse width in nanoseconds
+        ioState = 0;        % Current state of IO port
+        isRunning = false;  % System running state
+    end
+    
+    methods
+        function obj = TECAPG()
+            % Constructor - Initialize the system
+            obj.initialize();
+        end
+        
+        function initialize(obj)
+            % Initialize system state
+            obj.ioState = 0;
+            obj.writePort(obj.IO_PORT, obj.ioState);
+            obj.isRunning = true;
+            fprintf('System initialized\n');
+        end
+        
+        function triggerPulse(obj)
+            % Generate single pulse
+            try
+                % Set trigger high
+                obj.ioState = bitset(obj.ioState, obj.TRIGGER_BIT);
+                obj.writePort(obj.IO_PORT, obj.ioState);
+                
+                % Wait for pulse width
+                pause(obj.pulseWidth/1e9);  % Convert ns to seconds
+                
+                % Set trigger low
+                obj.ioState = bitclear(obj.ioState, obj.TRIGGER_BIT);
+                obj.writePort(obj.IO_PORT, obj.ioState);
+                
+                fprintf('Pulse generated: %d ns\n', obj.pulseWidth);
+                
+            catch ME
+                fprintf('Error generating pulse: %s\n', ME.message);
+            end
+        end
+        
+        function setPulseWidth(obj, width)
+            % Set new pulse width
+            if width > 0 && width <= 1000
+                obj.pulseWidth = width;
+                fprintf('Pulse width set to %d ns\n', width);
+            else
+                fprintf('Invalid pulse width. Must be between 1-1000 ns\n');
+            end
+        end
+        
+        function run(obj)
+            % Main control loop
+            fprintf('Starting system. Press Ctrl+C to stop\n');
+            
+            while obj.isRunning
+                % Check for user input
+                if obj.checkTrigger()
+                    obj.triggerPulse();
+                end
+                pause(0.1);  % Prevent CPU overload
+            end
+        end
+        
+        function stop(obj)
+            % Stop the system
+            obj.isRunning = false;
+            obj.ioState = 0;
+            obj.writePort(obj.IO_PORT, obj.ioState);
+            fprintf('System stopped\n');
+        end
+    end
+    
+    methods (Access = private)
+        function writePort(obj, port, value)
+            % Simulate writing to hardware port
+            % In real implementation, this would use actual hardware interface
+            fprintf('Port %d set to %d\n', port, value);
+        end
+        
+        function triggered = checkTrigger()
+            % Simulate checking for trigger input
+            % In real implementation, this would check hardware trigger
+            triggered = false;
+            if mod(randi(100), 10) == 0  % Random trigger for simulation
+                triggered = true;
+            end
+        end
+    end
+end
+```
+
+```
+% Create instance
+apg = TECAPG();
+
+% Set pulse width (nanoseconds)
+apg.setPulseWidth(100);
+
+% Generate single pulse
+apg.triggerPulse();
+
+% Or run continuous operation
+apg.run();  % Press Ctrl+C to stop
+
+% Stop system
+apg.stop();
+```
+
+run
+
+```
+>> TECAPG
+Port 1 set to 0
+System initialized
+
+ans = 
+
+  TECAPG with properties:
+
+        IO_PORT: 1
+    TRIGGER_BIT: 1
+     pulseWidth: 100
+        ioState: 0
+      isRunning: 1
+
+>> 
+```
+
+
+
+
+Basic Circuit Values:
+```
+Resistors:
+- HV charge resistor: 10k-100kΩ
+- Optocoupler LED: 1kΩ
+- Driver input: 10kΩ
+
+Capacitors:
+- Storage: 100pF-10nF
+- Power bypass: 0.1µF
+
+Transistors:
+- Avalanche: ZTX415 or 2N3904 (in avalanche mode)
+- Driver: TC4420 or similar
+```
+
+Minimal Features:
+1. Single-shot pulse generation
+2. Fixed pulse width
+3. Basic optical isolation
+4. Manual triggering
+
+This bare-bones version:
+1. Has no safety features
+2. No parameter adjustment
+3. No monitoring
+4. No protection circuits
