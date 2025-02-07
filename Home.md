@@ -1,3 +1,5 @@
+project was scoped with LLM AI. 
+
 
 # ref
 - https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
@@ -2515,3 +2517,6 @@ I                     // Initialize
 ```
 
 
+**ready to punch some nut ? **
+
+![image](https://github.com/user-attachments/assets/cead0bc4-0997-44de-abb6-cea7169c1046)
