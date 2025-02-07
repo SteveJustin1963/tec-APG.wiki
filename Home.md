@@ -42,9 +42,9 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 |  | - Controls pulse timing       |   | Digital Potentiometer |
 |  | - Triggers pulse event        |   | (MCP4131, 8-bit SPI)  |
 |  +-------------------------------+   | - Adjusts frequency   |
-|  | SPI Interface (0x05, 0x06, 0x07) | - Adjusts pulse width  |
-|  | - Sends commands to digipot     |   +------------------+  |
-|  +-------------------------------+                        |
+|  | SPI Interface (0x05, 0x06, 0x07)  | - Adjusts pulse width |
+|  | - Sends commands to digipot       |   +------------------+|
+|  +-------------------------------+                          |
 |  | GPIO Output (0x02)            |   +--------------------+ |
 |  | - Sends trigger pulse         |   |  555 Timer One-Shot  |
 |  +-------------------------------+   |  - Generates short   |
