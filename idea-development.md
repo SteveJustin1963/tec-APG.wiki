@@ -18,7 +18,7 @@ Emitter ── Ground
 Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 ```
  
-
+# function block
  
 ```plaintext
 +------------------------------------------------------------+
@@ -83,7 +83,7 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 ```
 
   
-# cct
+# circuit blocks
 
  
 ```plaintext
@@ -200,7 +200,7 @@ Using a **bit mask** allows us to store multiple **control signals** in a **sing
 
 
 
-# sudo
+# sudo code first look
 
 ````
 # TEC-APG v2 - Optimized I/O Bit-Masked Control
