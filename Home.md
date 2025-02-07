@@ -6,6 +6,7 @@ project was scoped with LLM AI.
 
 
 
+
 # ref
 - https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
 - https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
