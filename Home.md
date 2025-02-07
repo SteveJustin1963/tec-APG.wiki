@@ -27,15 +27,15 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 |  | CTC Timer (0x03, 0x04)        |   +------------------+ |
 |  | - Controls pulse timing       |   | Digital Potentiometer |
 |  | - Triggers pulse event        |   | (MCP4131, 8-bit SPI)  |
-|  +-------------------------------+   | - Adjusts frequency  |
-|  | SPI Interface (0x05, 0x06, 0x07) | - Adjusts pulse width |
-|  | - Sends commands to digipot     |   +------------------+ |
+|  +-------------------------------+   | - Adjusts frequency   |
+|  | SPI Interface (0x05, 0x06, 0x07) | - Adjusts pulse width  |
+|  | - Sends commands to digipot     |   +------------------+  |
 |  +-------------------------------+                        |
 |  | GPIO Output (0x02)            |   +--------------------+ |
-|  | - Sends trigger pulse         |   |  555 Timer One-Shot |
-|  +-------------------------------+   |  - Generates short  |
+|  | - Sends trigger pulse         |   |  555 Timer One-Shot  |
+|  +-------------------------------+   |  - Generates short   |
 |                                       |    trigger pulse    |
-|                                       +--------------------+ |
+|                                       +-------------------+ |
 +------------------------------------------------------------+
             │
             │
@@ -43,14 +43,14 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 +------------------------------------------------------------+
 |                    555 Timer One-Shot Circuit              |
 |  - Converts GPIO trigger into a precise short pulse        |
-|  - Pulse width determined by R & C values                 |
-|  - Prevents false triggering                              |
+|  - Pulse width determined by R & C values                  |
+|  - Prevents false triggering                               |
 +------------------------------------------------------------+
             │
             │
             ▼
 +------------------------------------------------------------+
-|                      Optocoupler (4N35)                   |
+|                      Optocoupler (4N35)                    |
 |  - Electrically isolates Z80 from high-voltage section     |
 |  - Translates low-voltage pulse to HV trigger signal       |
 +------------------------------------------------------------+
@@ -58,8 +58,8 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
             │
             ▼
 +------------------------------------------------------------+
-|                     MOSFET Driver (TC4420)                |
-|  - Boosts trigger signal from optocoupler                 |
+|                     MOSFET Driver (TC4420)                 |
+|  - Boosts trigger signal from optocoupler                  |
 |  - Ensures fast switching to drive avalanche transistor    |
 +------------------------------------------------------------+
             │
@@ -76,9 +76,9 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
             │
             ▼
 +------------------------------------------------------------+
-|                  High Voltage (100V - 200V)               |
-|  - Provides energy for avalanche breakdown                |
-|  - Isolated from Z80 SBC for safety                       |
+|                  High Voltage (100V - 200V)                |
+|  - Provides energy for avalanche breakdown                 |
+|  - Isolated from Z80 SBC for safety                        |
 +------------------------------------------------------------+
 ```
 
@@ -97,35 +97,35 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
          │  SPI_CS  (0x05) ───────────────┐ │           │
          │  SPI_MOSI (0x06) ───────────┐  │ │           │
          │  SPI_CLK  (0x07) ───────────┘  │ │           │
-         +---------------------------------+ │
-                                           │
-        +----------------+                 │
-        | Digital Pot    | (MCP4131)       │
-        | 8-bit, SPI     |                 │
-        |---------------+                  │
-        | Wiper (Vout)   |─────────────────┘
+         +--------------------------------+ │
+                                            │
+        +----------------+                  │
+        | Digital Pot    | (MCP4131)        │
+        | 8-bit, SPI     |                  │
+        |---------------+                   │
+        | Wiper (Vout)   |──────────────────┘
         +----------------+
 
         +----------------------------------+
-        │  CTC TIMER (Z80)                │
-        │  CH1 = Pulse ON Timer (0x03)    │
-        │  CH2 = Pulse OFF Timer (0x04)   │
+        │  CTC TIMER (Z80)                 │
+        │  CH1 = Pulse ON Timer (0x03)     │
+        │  CH2 = Pulse OFF Timer (0x04)    │
         +----------------------------------+
 
         +----------------------------------+
-        │  555 Timer (Monostable Mode)    │
+        │  555 Timer (Monostable Mode)     │
         │                                  │
-        │  +5V ────────┬──────────┬───[8] VCC
-        │              │          │
-        │             [10kΩ]      │
-        │              │         [4] RESET
+        │  +5V ────────┬─────────┬────[8] VCC
+        │              │         │
+        │             [10kΩ]     │
+        │              │        [4] RESET
         │ Z80 GPIO ────┤[2] TRIG │
         │              │         │
         │              │        [5] CV (Cap to GND)
         │              │         │
         │              │        [3] OUTPUT ───────────┐
         │              │         │                    │
-        │              │        [6] THR ───┐         │
+        │              │        [6] THR ────┐         │
         │              │                    │         │
         │              └────────[C]─────────┘         │
         │                (Timing Cap)                 │
@@ -137,37 +137,37 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
         │                                  │
         │  Anode (+5V) ───[1kΩ]───────┐    │
         │                             │    │
-        │  Cathode (Input) ──── 555 ──┴────┼────────┐
-        │                                  │        │
-        │  Transistor Collector ────┐      │        │
-        │                           │      │        │
-        │  Transistor Emitter ─── GND      │        │
-        +----------------------------------+        │
+        │  Cathode (Input) ──── 555 ──┴────┼───────┐
+        │                                  │       │
+        │  Transistor Collector ────┐      │       │
+        │                           │      │       │
+        │  Transistor Emitter ─── GND      │       │
+        +----------------------------------+       │
                                                    │
         +------------------------------------------│--+
         │  MOSFET Driver (TC4420)                  │  |
         │                                          │  |
-        │  Gate ─────────── Optocoupler Output    │  |
-        │  Source ──────── GND                    │  |
-        │  Drain ─────────+ HV Trigger Signal     │  |
+        │  Gate ─────────── Optocoupler Output     │  |
+        │  Source ──────── GND                     │  |
+        │  Drain ─────────+ HV Trigger Signal      │  |
         +------------------------------------------+  |
                                                       │
         +---------------------------------------------│--+
-        │  Avalanche Transistor Circuit (HV Pulse)   │  |
-        │                                            │  |
-        │  +HV (100-200V) ────────┐                  │  |
-        │                          │                 │  |
-        │  R_charge (10k-100kΩ) ───┤                 │  |
-        │                          │                 │  |
-        │  C_storage (100pF-10nF) ─┴──┐              │  |
-        │                            │              │  |
-        │  Avalanche Transistor (ZTX415)            │  |
-        │       ┌──────────────┐                    │  |
-        │       │  Collector    │───────────────────┘  |
-        │       │  Base (Trigger)│────── MOSFET Drain  |
-        │       │  Emitter      │────── GND           |
-        │       └──────────────┘                      |
-        +---------------------------------------------+
+        │  Avalanche Transistor Circuit (HV Pulse)    │  |
+        │                                             │  |
+        │  +HV (100-200V) ────────┐                   │  |
+        │                          │                  │  |
+        │  R_charge (10k-100kΩ) ───┤                  │  |
+        │                          │                  │  |
+        │  C_storage (100pF-10nF) ─┴──┐               │  |
+        │                            │                │  |
+        │  Avalanche Transistor (ZTX415)              │  |
+        │       ┌──────────────┐                      │  |
+        │       │  Collector    │─────────────────────┘  |
+        │       │  Base (Trigger)│────── MOSFET Drain    |
+        │       │  Emitter      │────── GND              |
+        │       └──────────────┘                         |
+        +------------------------------------------------+
 ```
 
  
