@@ -1028,7 +1028,7 @@ Additional Hardware Components Needed:
 ```
 
 # got an error
-`
+```
 Error using TECAPG
 Error: File: TECAPG.m Line: 17 Column: 29
 Unexpected MATLAB expression.
