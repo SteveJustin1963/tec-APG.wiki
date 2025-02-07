@@ -171,7 +171,7 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
 ```
 
  
----
+ 
 
 # I/O Port Assignments
 
@@ -202,7 +202,7 @@ Using a **bit mask** allows us to store multiple **control signals** in a **sing
 
 # sudo code first look
 
-````
+```
 # TEC-APG v2 - Optimized I/O Bit-Masked Control
 # Uses a single I/O port (0x01) and manipulates bits for control functions
 
@@ -313,8 +313,10 @@ MAIN_LOOP()
 
 ```
 
-# comprehensive MATLAB file 
-that includes both the simulator class and test functionality.
+
+
+# MATLAB file 
+comprehensive  that includes both the simulator class and test functionality.
 
 To use this simulator:
 
