@@ -1027,7 +1027,54 @@ Additional Hardware Components Needed:
 - Proper shielding and grounding
 ```
 
+# got an error
+`
+Error using TECAPG
+Error: File: TECAPG.m Line: 17 Column: 29
+Unexpected MATLAB expression.
+ 
+```
 
+# flowchart of the TEC-APG system operation.
+
+
+[chart](mermaid-diagram-2025-02-07-112139.svg)
+
+
+
+
+Key components of the system flow:
+
+1. Initialization and Safety:
+   - System self-test on startup
+   - Hardware initialization
+   - Safety parameter verification
+   - Protection system setup
+
+2. Main Operation Loop:
+   - Input handling (parameters/trigger)
+   - Safety checks
+   - Pulse generation
+   - Data logging
+   - Display updates
+
+3. Protection Systems:
+   - Temperature monitoring
+   - Voltage monitoring
+   - Current limiting
+   - Emergency shutdown
+
+4. Hardware Interfaces:
+   - SPI for digital potentiometer
+   - I2C for sensors
+   - GPIO for triggering
+   - Protection circuits
+
+5. Background Processes:
+   - Continuous monitoring
+   - Data logging
+   - Display updates
+   - Error handling
 
 
 
