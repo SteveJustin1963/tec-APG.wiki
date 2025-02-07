@@ -1,7 +1,7 @@
 
 
 project was scoped with LLM AI. 
-
+ 
 ![image](https://github.com/user-attachments/assets/7bbd2887-6348-405c-a9f0-bcb32e6245a9)
 
 
