@@ -2532,13 +2532,15 @@ I                     // Initialize
 
 
  
-# smoke test
- lets try this
+# smoke tes, lets play with somehting simple
 
  https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
 
  ![image](https://github.com/user-attachments/assets/b3d9601c-e390-4118-8e11-05ec45680a2b)
 
+## results
+
+...
 
 
 # hv - lets get dangerous
