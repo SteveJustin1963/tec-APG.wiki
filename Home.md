@@ -1,8 +1,8 @@
 **"And now for something completely different! The following preposterous, nay, utterly ludicrous ideas were scoped, prodded, and generally confabulated upon with the assistance of Large Language Models—those digital wizards of verbosity, the silicon scribes of our age, tirelessly typing away without so much as a tea break or a biscuit!"**
 
-![image](https://github.com/user-attachments/assets/92a30e48-5a9e-426d-b4d6-8179646dddf0)
  
-![image](https://github.com/user-attachments/assets/7bbd2887-6348-405c-a9f0-bcb32e6245a9)
+ 
+
 
 
 
@@ -2528,11 +2528,10 @@ I                     // Initialize
 ![image](https://github.com/user-attachments/assets/74145e91-86d9-44c5-8b03-13a44686b69c)
 ![image](https://github.com/user-attachments/assets/352d2bf3-8e33-44e7-af30-9afae13271eb)
 ![image](https://github.com/user-attachments/assets/dce753f5-4436-4f48-b4cb-f83420f882e9)
-
-
+![image](https://github.com/user-attachments/assets/7bbd2887-6348-405c-a9f0-bcb32e6245a9)
 
  
-# smoke tes, lets play with somehting simple
+# smoke test, lets play with something simple
 
  https://www.codrey.com/electronic-circuits/avalanche-pulse-generator-an-introduction/
 
