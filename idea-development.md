@@ -1182,6 +1182,151 @@ Key components of the system flow:
    - Error handling
 
 
+# hardware circuit flowchart 
+showing signal and power paths.
+
+```
+flowchart TD
+    %% Power Supply Section
+    MainPower([Mains Power]) --> PowerFilter[EMI Filter]
+    PowerFilter --> DCDC5V[5V DC Supply]
+    PowerFilter --> HVDC[HV DC-DC Converter]
+    
+    %% Control Power Distribution
+    DCDC5V --> ControlPower{Power Distribution}
+    ControlPower --> Z80Power[Z80 CPU Power]
+    ControlPower --> DigitalPower[Digital Logic Power]
+    ControlPower --> IsolatedPower[Isolated Power]
+    
+    %% HV Section
+    HVDC --> HVFilter[HV Filter Caps]
+    HVFilter --> HVDivider[Voltage Divider]
+    HVDivider --> VoltageMonitor[ADC Monitor]
+    HVFilter --> CrowbarCircuit[Crowbar Protection]
+    CrowbarCircuit --> StorageCap[Storage Capacitor]
+    
+    %% Z80 Control Section
+    Z80CPU[Z80 CPU] --> CTCTimer[CTC Timer]
+    Z80CPU --> SPIBus[SPI Bus]
+    Z80CPU --> GPIOControl[GPIO Control]
+    
+    %% Digital Control
+    SPIBus --> DigitalPot[Digital Potentiometer]
+    DigitalPot --> TimingControl[Timing Control]
+    
+    CTCTimer --> PulseWidth[Pulse Width Control]
+    CTCTimer --> PulseFreq[Frequency Control]
+    
+    %% Trigger Path
+    GPIOControl --> OptoCoupler1[Trigger Optocoupler]
+    OptoCoupler1 --> MOSFETDriver[MOSFET Driver]
+    MOSFETDriver --> AvalancheTR[Avalanche Transistor]
+    
+    %% Storage and Output
+    StorageCap --> AvalancheTR
+    AvalancheTR --> OutputStage[Output Stage]
+    
+    %% Monitoring Path
+    OutputStage --> CurrentSense[Current Sensor]
+    CurrentSense --> IsolatedADC[Isolated ADC]
+    IsolatedADC --> OptoCoupler2[Monitor Optocoupler]
+    OptoCoupler2 --> Z80CPU
+    
+    %% Protection Circuits
+    subgraph Protection Systems
+        TempSensor[Temperature Sensor]
+        OverVoltage[Overvoltage Detect]
+        OverCurrent[Overcurrent Detect]
+        
+        TempSensor --> ThermalShutdown{Thermal Protection}
+        OverVoltage --> VoltageShutdown{Voltage Protection}
+        OverCurrent --> CurrentShutdown{Current Protection}
+        
+        ThermalShutdown --> EmergencyStop[Emergency Shutdown]
+        VoltageShutdown --> EmergencyStop
+        CurrentShutdown --> EmergencyStop
+    end
+    
+    %% Safety Interlocks
+    EmergencyStop --> SafetyControl{Safety Control}
+    SafetyControl --> CrowbarCircuit
+    SafetyControl --> MOSFETDriver
+    SafetyControl --> HVDC
+    
+    %% Output Monitoring
+    OutputStage --> MonitorCircuit[Monitoring Circuit]
+    MonitorCircuit --> PeakDetect[Peak Detector]
+    MonitorCircuit --> EnergyMeter[Energy Measurement]
+    
+    %% Status Indicators
+    subgraph Status Display
+        PowerLED[Power LED]
+        HVReadyLED[HV Ready LED]
+        FaultLED[Fault LED]
+        TriggerLED[Trigger LED]
+    end
+    
+    %% External Interface
+    subgraph External Connections
+        TriggerIn[External Trigger]
+        SyncOut[Sync Output]
+        MonitorOut[Monitor Output]
+    end
+    
+    TriggerIn --> OptoCoupler1
+    OutputStage --> SyncOut
+    MonitorCircuit --> MonitorOut
+
+    classDef powerPath fill:#f96,stroke:#333,stroke-width:2px;
+    classDef signalPath fill:#9cf,stroke:#333,stroke-width:2px;
+    classDef protection fill:#f66,stroke:#333,stroke-width:2px;
+    classDef control fill:#9f9,stroke:#333,stroke-width:2px;
+    
+    class MainPower,DCDC5V,HVDC,PowerFilter powerPath;
+    class Z80CPU,SPIBus,GPIOControl,CTCTimer control;
+    class OptoCoupler1,OptoCoupler2,MOSFETDriver signalPath;
+    class EmergencyStop,CrowbarCircuit,ThermalShutdown protection;
+```
+
+Key circuit sections:
+
+1. Power Supply Chain:
+   - Main power input and filtering
+   - 5V DC supply for control logic
+   - HV DC-DC converter (100-200V)
+   - Isolated power supplies
+
+2. Control System:
+   - Z80 CPU and peripherals
+   - SPI interface for digital pot
+   - GPIO control
+   - CTC timer for pulse timing
+
+3. High Voltage Section:
+   - HV filtering and storage
+   - Crowbar protection
+   - Voltage monitoring
+   - Safety interlocks
+
+4. Pulse Generation:
+   - Optocoupler isolation
+   - MOSFET driver stage
+   - Avalanche transistor circuit
+   - Output stage
+
+5. Protection Systems:
+   - Temperature monitoring
+   - Overcurrent protection
+   - Overvoltage protection
+   - Emergency shutdown
+
+6. Monitoring:
+   - Current sensing
+   - Voltage monitoring
+   - Peak detection
+   - Energy measurement
+
+
 
 # ref
 - https://hackaday.com/2013/08/06/avalanche-pulse-generator-design/
