@@ -66,11 +66,11 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
             │
             ▼
 +------------------------------------------------------------+
-|                 Avalanche Transistor Circuit              |
-|  - Uses a high-speed NPN transistor (ZTX415)              |
-|  - C_storage charges via R_charge from HV supply          |
-|  - When triggered, rapid breakdown generates HV pulse     |
-|  - Pulse duration controlled by capacitance               |
+|                 Avalanche Transistor Circuit               |
+|  - Uses a high-speed NPN transistor (ZTX415)               |
+|  - C_storage charges via R_charge from HV supply           |
+|  - When triggered, rapid breakdown generates HV pulse      |
+|  - Pulse duration controlled by capacitance                |
 +------------------------------------------------------------+
             │
             │
@@ -155,18 +155,18 @@ Trigger ── Optocoupler/MOSFET Driver ── Z80 GPIO
         +---------------------------------------------│--+
         │  Avalanche Transistor Circuit (HV Pulse)    │  |
         │                                             │  |
-        │  +HV (100-200V) ────────┐                   │  |
+        │  +HV (100-200V) ─────────┐                  │  |
         │                          │                  │  |
         │  R_charge (10k-100kΩ) ───┤                  │  |
         │                          │                  │  |
-        │  C_storage (100pF-10nF) ─┴──┐               │  |
+        │  C_storage (100pF-10nF) ─┴─┐                │  |
         │                            │                │  |
         │  Avalanche Transistor (ZTX415)              │  |
-        │       ┌──────────────┐                      │  |
+        │       ┌───────────────┐                     │  |
         │       │  Collector    │─────────────────────┘  |
-        │       │  Base (Trigger)│────── MOSFET Drain    |
+        │       │ Base (Trigger)│────── MOSFET Drain     |
         │       │  Emitter      │────── GND              |
-        │       └──────────────┘                         |
+        │       └───────────────┘                        |
         +------------------------------------------------+
 ```
 
