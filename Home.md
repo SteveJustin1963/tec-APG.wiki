@@ -1381,7 +1381,7 @@ flowchart TD
 ![image](https://github.com/user-attachments/assets/e5b31e6f-d7b5-4384-a8cb-ca3d81ea7c09)
 
 
-Here's the bare minimum code needed:
+Here's the bare minimum matlab code needed:
 
 ```
 classdef TECAPG < handle
