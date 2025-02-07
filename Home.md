@@ -2346,3 +2346,172 @@ Would you like me to:
 2. Modify timing controls?
 3. Add additional safeguards?
 4. Show how to test individual functions?
+
+3 stupid ques how does the mint code control the 555 ?
+we made a logic not a hw assumption we have an io controllable 555. so such thing
+but if there was the mint code would look like this
+```
+# Variables:
+# p - port number for 555 trigger (02H)
+# t - trigger state
+# w - pulse width value
+# r - result/temp storage
+
+:I                     // Initialize
+2 p !                 // Set port 2 for 555 trigger
+100 w !               // Default width 100ns
+0 t !                 // Clear trigger
+;
+
+:T                     // Trigger 555
+1 t !                 // Set trigger high
+t p /O                // Output to port
+w " 5 * D             // Delay for pulse width
+0 t !                 // Set trigger low
+t p /O                // Output to port
+;
+
+:D                     // Delay routine
+r !                   // Store count
+r (                   // Loop count times
+  5(1)                // Inner delay loop
+)
+;
+
+:W                     // Increase width
+w " 1000 < (          // Check max
+  w 10 + w !          // Add 10ns
+)
+;
+
+:N                     // Decrease width
+w " 50 > (            // Check min
+  w 10 - w !          // Subtract 10ns
+)
+;
+
+:S                     // Show status
+`Width:` w . /N       // Display width
+`Port:` p . /N        // Display port
+;
+
+:M                     // Main loop
+I                     // Initialize
+/U (                  // Forever
+  /K                  // Get key
+  " 49 = (W)         // 1: Inc width
+  " 50 = (N)         // 2: Dec width
+  " 51 = (T)         // 3: Trigger
+  " 52 = (S)         // 4: Status
+)
+;
+```
+
+so lets change some programble R vale on the 555  to get the control we want
+
+Yes, we can use a digital potentiometer to control the 555's RC timing. Let me design the MINT code to control this:
+
+Hardware needs:
+1. 555 Timer Circuit:
+```
+        Vcc
+         |
+         R1 (fixed)
+         |
+    |----+
+    |    |
+Trigger  |
+    |    Digipot (10k)
+    |    |    
+    |    C1
+    |    |
+    GND GND
+```
+
+2. Digital Potentiometer (e.g., MCP4131):
+```
+        Vcc
+         |
+    CS --+-- SDA
+         |
+    SCK -+-- Wiper
+         |
+        GND
+```
+
+3. Connections:
+- Port 02H -> 555 Trigger
+- Port 03H -> Digipot Data
+- Port 04H -> Digipot Clock (if needed)
+
+Key Changes:
+1. Added digital pot control
+2. Width scaling (0-1000ns to 0-255)
+3. Direct pot value output
+4. Real-time width adjustment
+
+Would you like me to:
+1. Show more detailed circuit?
+2. Add SPI interface for digipot?
+3. Add calibration routine?
+
+```
+
+# Variables:
+# p - trigger port (02H)
+# d - digipot port (03H)
+# w - width value
+# r - register value
+# t - temp store
+
+:I                     // Initialize
+2 p !                 // Port 2 for trigger
+3 d !                 // Port 3 for digipot
+100 w !               // Default width 100ns
+w R                   // Set initial R value
+;
+
+:R                     // Set Digipot Value
+255 * 1000 /          // Scale 0-1000ns to 0-255
+r !                   // Store in r
+r d /O                // Output to digipot port
+;
+
+:T                     // Trigger 555
+1 p /O                // Set trigger high
+100(1)                // Small delay
+0 p /O                // Set trigger low
+;
+
+:W                     // Increase width
+w " 1000 < (          // Check max
+  w 10 + " w !        // Add 10ns
+  w R                 // Update pot
+)
+;
+
+:N                     // Decrease width
+w " 50 > (            // Check min
+  w 10 - " w !        // Sub 10ns
+  w R                 // Update pot
+)
+;
+
+:S                     // Show status
+`Width:` w . /N       // Show width
+`Pot:` r . /N         // Show pot value
+;
+
+:M                     // Main loop
+I                     // Initialize
+/U (                  // Forever
+  /K                  // Get key
+  " 49 = (W)         // 1: Inc width
+  " 50 = (N)         // 2: Dec width
+  " 51 = (T)         // 3: Trigger
+  " 52 = (S)         // 4: Status
+)
+;
+```
+
+
