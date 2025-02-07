@@ -1037,8 +1037,113 @@ Unexpected MATLAB expression.
 
 # flowchart of the TEC-APG system operation.
 
+use https://mermaid.live/
 
-https://github.com/SteveJustin1963/tec-APG/blob/master/mermaid-diagram-2025-02-07-112139.svg
+```
+flowchart TD
+    Start([System Start]) --> Init[Initialize Hardware]
+    Init --> SelfTest{Self Test}
+    
+    %% Initialization failure path
+    SelfTest -->|Fail| ErrorInit[Log Error]
+    ErrorInit --> SafeShutdown[Safe Shutdown]
+    SafeShutdown --> End([End])
+    
+    %% Main operation path
+    SelfTest -->|Pass| IdleState[Idle State]
+    
+    %% Input handling
+    IdleState --> InputCheck{Check Input Type}
+    InputCheck -->|Parameter Change| ValidateParams[Validate Parameters]
+    InputCheck -->|Trigger Request| SafetyCheck{Safety Check}
+    InputCheck -->|Config Change| UpdateConfig[Update Configuration]
+    
+    %% Parameter validation
+    ValidateParams --> ParamValid{Valid?}
+    ParamValid -->|No| ErrorParam[Display Error]
+    ErrorParam --> IdleState
+    ParamValid -->|Yes| UpdateParams[Update Parameters]
+    UpdateParams --> IdleState
+    
+    %% Safety checks
+    SafetyCheck -->|Fail| Fault[Set Fault State]
+    Fault --> LogFault[Log Fault]
+    LogFault --> DisableHV[Disable HV]
+    DisableHV --> IdleState
+    
+    %% Pulse generation
+    SafetyCheck -->|Pass| EnableHV[Enable HV]
+    EnableHV --> VoltageCheck{HV Ready?}
+    VoltageCheck -->|No| Fault
+    VoltageCheck -->|Yes| GeneratePulse[Generate Pulse]
+    
+    %% Monitoring
+    GeneratePulse --> Monitor[Monitor Outputs]
+    Monitor --> CheckLimits{Check Limits}
+    CheckLimits -->|Within Limits| LogData[Log Data]
+    CheckLimits -->|Exceeded| Protection[Activate Protection]
+    Protection --> Fault
+    
+    %% Data logging
+    LogData --> UpdateDisplay[Update Display]
+    UpdateDisplay --> IdleState
+    
+    %% Configuration update
+    UpdateConfig --> ConfigValid{Valid Config?}
+    ConfigValid -->|No| ErrorConfig[Display Error]
+    ErrorConfig --> IdleState
+    ConfigValid -->|Yes| SaveConfig[Save Configuration]
+    SaveConfig --> IdleState
+    
+    %% Continuous monitoring
+    subgraph Background Monitoring
+        MonitorTemp[Monitor Temperature]
+        MonitorVoltage[Monitor HV Voltage]
+        MonitorCurrent[Monitor Current]
+        
+        MonitorTemp --> CheckTemp{Temp OK?}
+        MonitorVoltage --> CheckVolt{Voltage OK?}
+        MonitorCurrent --> CheckCurrent{Current OK?}
+        
+        CheckTemp -->|No| EmergencyStop[Emergency Stop]
+        CheckVolt -->|No| EmergencyStop
+        CheckCurrent -->|No| EmergencyStop
+        
+        EmergencyStop --> Fault
+    end
+    
+    %% Hardware Interface
+    subgraph Hardware Control
+        SPI[SPI Interface]
+        I2C[I2C Interface]
+        GPIO[GPIO Control]
+        
+        SPI --> DigitalPot[Digital Potentiometer]
+        I2C --> Sensors[Temperature/Voltage Sensors]
+        GPIO --> Trigger[Trigger Circuit]
+    end
+    
+    %% Protection Systems
+    subgraph Protection Circuits
+        Crowbar[Crowbar Protection]
+        ThermalShutdown[Thermal Protection]
+        CurrentLimit[Current Limiting]
+        
+        Crowbar --> SafeState[Safe State]
+        ThermalShutdown --> SafeState
+        CurrentLimit --> SafeState
+    end
+
+    classDef process fill:#f9f,stroke:#333,stroke-width:2px;
+    classDef condition fill:#ff9,stroke:#333,stroke-width:2px;
+    classDef error fill:#f66,stroke:#333,stroke-width:2px;
+    classDef safety fill:#6f6,stroke:#333,stroke-width:2px;
+    
+    class GeneratePulse,UpdateDisplay process;
+    class SafetyCheck,CheckLimits,ConfigValid condition;
+    class Fault,ErrorConfig,ErrorParam error;
+    class Protection,SafeState,EmergencyStop safety;
+```
 
 
 
