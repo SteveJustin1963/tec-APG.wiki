@@ -1038,7 +1038,7 @@ Unexpected MATLAB expression.
 # flowchart of the TEC-APG system operation.
 
 
-[chart](mermaid-diagram-2025-02-07-112139.svg)
+[chart](https://github.com/SteveJustin1963/tec-APG/blob/master/mermaid-diagram-2025-02-07-112139.svg)
 
 
 
